@@ -1,0 +1,140 @@
+﻿        // Modal functions
+        function openEditProfileModal() {
+            document.getElementById('editProfileModal').classList.remove('hidden');
+        }
+        function closeEditProfileModal() {
+            document.getElementById('editProfileModal').classList.add('hidden');
+        }
+        function openMessagesModal() {
+            document.getElementById('messagesModal').classList.remove('hidden');
+        }
+        function closeMessagesModal() {
+            document.getElementById('messagesModal').classList.add('hidden');
+        }
+        function openNotificationsModal() {
+            document.getElementById('notificationsModal').classList.remove('hidden');
+        }
+        function closeNotificationsModal() {
+            document.getElementById('notificationsModal').classList.add('hidden');
+        }
+        function openPaymentModal() {
+            document.getElementById('paymentModal').classList.remove('hidden');
+        }
+        function closePaymentModal() {
+            document.getElementById('paymentModal').classList.add('hidden');
+        }
+
+        // Sidebar toggle
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            sidebar.classList.toggle('-translate-x-full');
+            backdrop.classList.toggle('hidden');
+        }
+
+        function toggleSidebarIfMobile() {
+            if (window.innerWidth < 768) {
+                toggleSidebar();
+            }
+        }
+
+        // Image preview
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('preview-photo').src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // Payment amount update
+        document.getElementById('payment-month')?.addEventListener('change', function() {
+            const amount = this.options[this.selectedIndex].dataset.amount;
+            if (amount) {
+                document.getElementById('payment-amount').textContent = parseFloat(amount).toLocaleString('pt-AO', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' Kz';
+            }
+        });
+
+        // Download PDF
+        function downloadPDF() {
+            const element = document.getElementById('card-container');
+            const opt = {
+                margin: 0.5,
+                filename: 'cartao-socio-1agosto.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        // Message details
+        function showMessageDetails(id) {
+            document.getElementById('empty-state').classList.add('hidden');
+            const contentDiv = document.getElementById('message-detail-content');
+            contentDiv.innerHTML = 
+                <div class="h-full flex flex-col p-4">
+                    <div class="border-b border-gray-200 pb-4 mb-4">
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">Mensagem #</h3>
+                        <div class="flex justify-between items-center text-sm text-gray-500">
+                            <span class="font-medium text-gray-700">De: Administração</span>
+                            <span></span>
+                        </div>
+                    </div>
+                    <div class="flex-1 overflow-y-auto prose max-w-none text-gray-600">
+                        <p>Conteúdo da mensagem será carregado aqui.</p>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-gray-200 flex justify-end">
+                        <button onclick="showCompose()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-medium">
+                            <i class="fas fa-reply mr-2"></i> Responder
+                        </button>
+                    </div>
+                </div>
+            ;
+        }
+
+        // Compose message
+        function showCompose() {
+            document.getElementById('empty-state').classList.add('hidden');
+            const contentDiv = document.getElementById('message-detail-content');
+            contentDiv.innerHTML = 
+                <div class="h-full flex flex-col p-2">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-pen-nib text-blue-600 mr-2"></i> Nova Mensagem
+                    </h3>
+                    <form action="<?= url('member/messages/send') ?>" method="POST" class="flex-1 flex flex-col">
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Assunto</label>
+                            <input type="text" name="subject" required placeholder="Digite o assunto..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition outline-none">
+                        </div>
+                        <div class="mb-4 flex-1 flex flex-col">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Mensagem</label>
+                            <textarea name="message" required placeholder="Escreva sua mensagem aqui..." class="w-full flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition outline-none resize-none"></textarea>
+                        </div>
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" class="px-6 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg font-bold hover:from-blue-700 hover:to-blue-800 transition shadow-md transform hover:scale-105 flex items-center">
+                                <i class="fas fa-paper-plane mr-2"></i> Enviar Mensagem
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            ;
+        }
+
+        // Pay specific
+        function paySpecific(month, amount) {
+            document.getElementById('payment-month').value = month;
+            document.getElementById('payment-amount').textContent = parseFloat(amount).toLocaleString('pt-AO', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' Kz';
+            openPaymentModal();
+        }
+
+        // Municipalities update
+        function updateMunicipalities() {
+            console.log('Update municipalities');
+        }
+    </script>
+
+</body>
+</html>

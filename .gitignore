@@ -1,0 +1,55 @@
+# Composer dependencies
+/vendor/
+
+# Node modules
+/node_modules/
+
+# Environment files
+.env
+.env.local
+.env.production
+
+# Logs
+*.log
+debug_router.log
+router_debug.log
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Backup files
+/backups/
+*.bak
+*.old
+
+# Debug files
+debug_*.php
+debug_*.txt
+diagnose*.php
+fix_*.php
+test_*.php
+phpinfo.php
+info.php
+
+# Temporary files
+*.tmp
+*.temp
+
+# Cache
+/cache/
+
+# Uploads (keep structure, ignore content)
+/public/uploads/*
+!/public/uploads/.gitkeep
+
+# Sensitive files
+*.sql
+create_admin_user.php
+create_test_users.php

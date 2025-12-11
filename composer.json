@@ -1,0 +1,13 @@
+{
+    "name": "clube/1agosto",
+    "description": "1º de Agosto Website",
+    "require": {
+        "phpmailer/phpmailer": "6.8"
+    },
+    "authors": [
+        {
+            "name": "betilson",
+            "email": "albertochitata@gmail.com"
+        }
+    ]
+}

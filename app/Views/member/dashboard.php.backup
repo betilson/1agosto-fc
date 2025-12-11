@@ -1,0 +1,597 @@
+<?php
+// Ensure session is started
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Check if user is logged in
+if (!isset($_SESSION['user_id'])) {
+    header('Location: ' . url('login'));
+    exit;
+}
+
+// Data is passed from MemberController:
+// $member, $payments, $pendingPayments, $messages, $notifications, $cardStyle, $msgCount, $notifCount
+?>
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel do Sócio - 1º de Agosto</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;700;900&family=Great+Vibes&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="<?= BASE_URL . '/public/js/cart.js' ?>"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        .bg-card-pattern {
+            background-image: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.05) 0px, rgba(0, 0, 0, 0.05) 10px, transparent 10px, transparent 20px);
+        }
+        .bg-gold-gradient { background: linear-gradient(135deg, #FFD700 0%, #FDB931 50%, #FFD700 100%); }
+        .bg-silver-gradient { background: linear-gradient(135deg, #E0E0E0 0%, #BDBDBD 50%, #E0E0E0 100%); }
+        .bg-bronze-gradient { background: linear-gradient(135deg, #CD7F32 0%, #A0522D 50%, #CD7F32 100%); }
+        .bg-red-gradient { background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%); }
+        .sidebar-link { transition: all 0.3s ease; }
+        .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); transform: translateX(4px); }
+        .sidebar-link.active { background: linear-gradient(90deg, #EF4444 0%, #DC2626 100%); color: white; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-in { animation: slideIn 0.3s ease-out; }
+        /* Scrollbar customizada */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        .font-signature { font-family: 'Great Vibes', cursive; }
+        .bg-jersey {
+            background: 
+                linear-gradient(to right, rgba(0,0,0,0.8), rgba(0,0,0,0.2), rgba(0,0,0,0.8)),
+                repeating-linear-gradient(
+                    90deg,
+                    #8B0000,
+                    #8B0000 30px,
+                    #0f0f0f 30px,
+                    #0f0f0f 60px
+                );
+        }
+        .text-gold-metallic {
+            color: #FFD700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            background: linear-gradient(to bottom, #FFD700, #FDB931);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans antialiased">
+    
+    <!-- Mobile Header -->
+    <div class="md:hidden fixed top-0 w-full bg-gray-900 text-white z-40 flex items-center justify-between px-4 py-3 shadow-md">
+        <div class="flex items-center space-x-3">
+            <img src="<?= img('logo.png') ?>" alt="Logo" class="h-8 w-8 rounded-lg">
+            <span class="font-bold text-sm">1º de Agosto</span>
+        </div>
+        <button onclick="toggleSidebar()" class="text-white focus:outline-none">
+            <i class="fas fa-bars text-2xl"></i>
+        </button>
+    </div>
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar Backdrop -->
+        <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden md:hidden transition-opacity duration-300"></div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-gray-900 text-white flex flex-col shadow-2xl z-40 transform -translate-x-full md:relative md:translate-x-0 transition duration-300 ease-in-out">
+            <div class="p-6 border-b border-gray-700 hidden md:block">
+                <div class="flex items-center space-x-3">
+                    <img src="<?= img('logo.png') ?>" alt="Logo" class="h-10 w-10 rounded-lg">
+                    <div>
+                        <h1 class="text-lg font-bold">1º de Agosto</h1>
+                        <p class="text-xs text-gray-400">Painel do Sócio</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile User Info in Sidebar -->
+            <div class="p-6 border-b border-gray-700 md:hidden mt-12">
+                 <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center overflow-hidden border-2 border-red-500">
+                        <?php if (!empty($member['profile_photo'])): ?>
+                            <img src="<?= BASE_URL . '/public/' . $member['profile_photo'] ?>" alt="Foto" class="w-full h-full object-cover">
+                        <?php else: ?>
+                            <i class="fas fa-user text-white text-sm"></i>
+                        <?php endif; ?>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-semibold truncate"><?= $member['name'] ?></p>
+                        <p class="text-xs text-gray-400 truncate"><?= $member['category'] ?></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 border-b border-gray-700 hidden md:block">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center overflow-hidden border-2 border-red-500">
+                        <?php if (!empty($member['profile_photo'])): ?>
+                            <img src="<?= BASE_URL . '/public/' . $member['profile_photo'] ?>" alt="Foto" class="w-full h-full object-cover">
+                        <?php else: ?>
+                            <i class="fas fa-user text-white text-lg"></i>
+                        <?php endif; ?>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-semibold truncate"><?= $member['name'] ?></p>
+                        <p class="text-xs text-gray-400 truncate"><?= $member['category'] ?></p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+                <a href="<?= url('member/dashboard') ?>" class="sidebar-link active flex items-center space-x-3 px-4 py-3 rounded-lg">
+                    <i class="fas fa-home w-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </a>
+                
+                <button onclick="openEditProfileModal(); toggleSidebarIfMobile()" class="sidebar-link w-full text-left flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white">
+                    <i class="fas fa-user-edit w-5"></i>
+                    <span class="font-medium">Editar Perfil</span>
+                </button>
+
+                <button onclick="openMessagesModal(); toggleSidebarIfMobile()" class="sidebar-link w-full text-left flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white relative">
+                    <i class="fas fa-envelope w-5"></i>
+                    <span class="font-medium">Mensagens</span>
+                    <?php if ($msgCount > 0): ?>
+                        <span class="absolute right-4 bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full"><?= $msgCount ?></span>
+                    <?php endif; ?>
+                </button>
+
+                <button onclick="openNotificationsModal(); toggleSidebarIfMobile()" class="sidebar-link w-full text-left flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white relative">
+                    <i class="fas fa-bell w-5"></i>
+                    <span class="font-medium">Notificações</span>
+                    <?php if ($notifCount > 0): ?>
+                        <span class="absolute right-4 bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full"><?= $notifCount ?></span>
+                    <?php endif; ?>
+                </button>
+
+                <button onclick="openPaymentModal(); toggleSidebarIfMobile()" class="sidebar-link w-full text-left flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white">
+                    <i class="fas fa-credit-card w-5"></i>
+                    <span class="font-medium">Pagar Cotas</span>
+                </button>
+
+                <div class="pt-4 mt-4 border-t border-gray-700">
+                    <a href="<?= url('logout') ?>" class="sidebar-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white hover:bg-red-900">
+                        <i class="fas fa-sign-out-alt w-5"></i>
+                        <span class="font-medium">Sair</span>
+                    </a>
+                </div>
+            </nav>
+
+            <div class="p-4 border-t border-gray-700">
+                <p class="text-xs text-gray-500 text-center">© 2025 1º de Agosto</p>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden pt-14 md:pt-0 bg-gray-50">
+            
+            <div class="fixed inset-0 bg-gray-900 bg-opacity-75 transition-opacity backdrop-blur-sm" aria-hidden="true" onclick="closeEditProfileModal()"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
+                <div class="bg-gradient-to-r from-red-600 to-red-800 px-6 py-4 flex justify-between items-center">
+                    <h3 class="text-xl font-bold text-white flex items-center">
+                        <i class="fas fa-user-edit mr-3"></i> Editar Perfil
+                    </h3>
+                    <button onclick="closeEditProfileModal()" class="text-white hover:text-gray-200 transition">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form action="<?= url('member/profile/update') ?>" method="POST" enctype="multipart/form-data" class="p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="col-span-1 md:col-span-2 flex justify-center">
+                            <div class="relative group">
+                                <div class="w-32 h-32 rounded-full overflow-hidden border-4 border-red-100 shadow-lg">
+                                    <?php if (!empty($member['profile_photo'])): ?>
+                                        <img id="preview-photo" src="<?= BASE_URL . '/public/' . $member['profile_photo'] ?>" class="w-full h-full object-cover">
+                                    <?php else: ?>
+                                        <img id="preview-photo" src="https://via.placeholder.com/150" class="w-full h-full object-cover">
+                                    <?php endif; ?>
+                                </div>
+                                <label for="profile_photo" class="absolute bottom-0 right-0 bg-red-600 text-white p-2 rounded-full cursor-pointer hover:bg-red-700 shadow-lg transition transform hover:scale-110">
+                                    <i class="fas fa-camera"></i>
+                                </label>
+                                <input type="file" id="profile_photo" name="profile_photo" class="hidden" accept="image/*" onchange="previewImage(this)">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nome Completo</label>
+                            <input type="text" name="name" value="<?= $member['name'] ?>" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <input type="email" name="email" value="<?= $member['email'] ?>" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Telefone</label>
+                            <input type="text" name="phone" value="<?= $member['phone'] ?? '' ?>" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Endereço</label>
+                            <input type="text" name="address" value="<?= $member['address'] ?>" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Província</label>
+                            <select name="province" id="province" onchange="updateMunicipalities()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition">
+                                <option value="">Selecione...</option>
+                                <option value="Luanda" <?= ($member['province'] ?? '') == 'Luanda' ? 'selected' : '' ?>>Luanda</option>
+                                <option value="Bengo" <?= ($member['province'] ?? '') == 'Bengo' ? 'selected' : '' ?>>Bengo</option>
+                                <option value="Benguela" <?= ($member['province'] ?? '') == 'Benguela' ? 'selected' : '' ?>>Benguela</option>
+                                <option value="Huíla" <?= ($member['province'] ?? '') == 'Huíla' ? 'selected' : '' ?>>Huíla</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Município</label>
+                            <select name="municipality" id="municipality" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 transition">
+                                <option value="<?= $member['municipality'] ?? '' ?>"><?= $member['municipality'] ?? 'Selecione a província primeiro' ?></option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-8 flex justify-end space-x-3">
+                        <button type="button" onclick="closeEditProfileModal()" class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-medium transition">Cancelar</button>
+                        <button type="submit" class="px-6 py-2 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg hover:from-red-700 hover:to-red-800 font-bold shadow-lg transform hover:scale-105 transition">Salvar Alterações</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Messages Modal -->
+    <div id="messagesModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-gray-900 bg-opacity-75 transition-opacity backdrop-blur-sm" aria-hidden="true" onclick="closeMessagesModal()"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full h-[600px] flex flex-col">
+                <div class="bg-gradient-to-r from-blue-600 to-blue-800 px-6 py-4 flex justify-between items-center flex-shrink-0">
+                    <h3 class="text-xl font-bold text-white flex items-center">
+                        <i class="fas fa-envelope mr-3"></i> Mensagens
+                    </h3>
+                    <button onclick="closeMessagesModal()" class="text-white hover:text-gray-200 transition">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="flex flex-1 overflow-hidden">
+                    <!-- Sidebar List -->
+                    <div class="w-1/3 border-r border-gray-200 overflow-y-auto bg-gray-50 hidden md:block">
+                        <div class="p-4">
+                            <button onclick="showCompose()" class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg font-bold hover:bg-blue-700 transition shadow-md mb-4">
+                                <i class="fas fa-pen mr-2"></i> Nova Mensagem
+                            </button>
+                            <div class="space-y-2">
+                                <?php if (empty($messages)): ?>
+                                    <p class="text-center text-gray-500 text-sm py-4">Nenhuma mensagem.</p>
+                                <?php else: ?>
+                                    <?php foreach ($messages as $msg): ?>
+                                    <div onclick="showMessageDetails(<?= $msg['id'] ?>)" class="bg-white p-3 rounded-lg shadow-sm cursor-pointer hover:bg-blue-50 transition border border-gray-100 <?= $msg['is_read'] ? '' : 'border-l-4 border-l-blue-500' ?>">
+                                        <div class="flex justify-between items-start mb-1">
+                                            <span class="font-bold text-gray-900 text-sm truncate"><?= $msg['sender_name'] ?></span>
+                                            <span class="text-xs text-gray-500"><?= date('d/m', strtotime($msg['created_at'])) ?></span>
+                                        </div>
+                                        <p class="text-sm text-gray-800 font-medium truncate"><?= $msg['subject'] ?></p>
+                                        <p class="text-xs text-gray-500 truncate"><?= substr($msg['body'], 0, 50) ?>...</p>
+                                    </div>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Mobile List (Visible only when no message selected on mobile) -->
+                    <div class="w-full md:hidden overflow-y-auto bg-gray-50" id="mobile-message-list">
+                         <div class="p-4">
+                            <button onclick="showCompose()" class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg font-bold hover:bg-blue-700 transition shadow-md mb-4">
+                                <i class="fas fa-pen mr-2"></i> Nova Mensagem
+                            </button>
+                            <div class="space-y-2">
+                                <?php if (empty($messages)): ?>
+                                    <p class="text-center text-gray-500 text-sm py-4">Nenhuma mensagem.</p>
+                                <?php else: ?>
+                                    <?php foreach ($messages as $msg): ?>
+                                    <div onclick="showMessageDetails(<?= $msg['id'] ?>); document.getElementById('mobile-message-list').classList.add('hidden'); document.getElementById('message-content-area').classList.remove('hidden');" class="bg-white p-3 rounded-lg shadow-sm cursor-pointer hover:bg-blue-50 transition border border-gray-100 <?= $msg['is_read'] ? '' : 'border-l-4 border-l-blue-500' ?>">
+                                        <div class="flex justify-between items-start mb-1">
+                                            <span class="font-bold text-gray-900 text-sm truncate"><?= $msg['sender_name'] ?></span>
+                                            <span class="text-xs text-gray-500"><?= date('d/m', strtotime($msg['created_at'])) ?></span>
+                                        </div>
+                                        <p class="text-sm text-gray-800 font-medium truncate"><?= $msg['subject'] ?></p>
+                                        <p class="text-xs text-gray-500 truncate"><?= substr($msg['body'], 0, 50) ?>...</p>
+                                    </div>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Message Content -->
+                    <div class="w-full md:w-2/3 overflow-y-auto p-6 bg-white hidden md:block" id="message-content-area">
+                        <button onclick="document.getElementById('message-content-area').classList.add('hidden'); document.getElementById('mobile-message-list').classList.remove('hidden');" class="md:hidden mb-4 text-blue-600 font-medium">
+                            <i class="fas fa-arrow-left mr-2"></i> Voltar
+                        </button>
+                        <div class="h-full flex flex-col items-center justify-center text-gray-400" id="empty-state">
+                            <i class="fas fa-envelope-open-text text-6xl mb-4 opacity-20"></i>
+                            <p>Selecione uma mensagem para ler</p>
+                        </div>
+                        <div id="message-detail-content"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications Modal -->
+    <div id="notificationsModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-gray-900 bg-opacity-75 transition-opacity backdrop-blur-sm" aria-hidden="true" onclick="closeNotificationsModal()"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <div class="inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <div class="bg-gradient-to-r from-purple-600 to-purple-800 px-6 py-4 flex justify-between items-center">
+                    <h3 class="text-xl font-bold text-white flex items-center">
+                        <i class="fas fa-bell mr-3"></i> Notificações
+                    </h3>
+                    <button onclick="closeNotificationsModal()" class="text-white hover:text-gray-200 transition">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="p-0 max-h-[500px] overflow-y-auto">
+                    <?php if (empty($notifications)): ?>
+                        <div class="p-8 text-center text-gray-500">
+                            <i class="fas fa-bell-slash text-4xl mb-3 opacity-30"></i>
+                            <p>Nenhuma notificação recente.</p>
+                        </div>
+                    <?php else: ?>
+                        <div class="divide-y divide-gray-100">
+                            <?php foreach ($notifications as $notif): ?>
+                            <div class="p-4 hover:bg-purple-50 transition <?= $notif['is_read'] ? '' : 'bg-purple-50/50' ?>">
+                                <div class="flex items-start">
+                                    <div class="flex-shrink-0 pt-1">
+                                        <i class="fas fa-info-circle text-purple-500 text-lg"></i>
+                                    </div>
+                                    <div class="ml-3 flex-1">
+                                        <p class="text-sm font-bold text-gray-900"><?= $notif['title'] ?></p>
+                                        <p class="text-sm text-gray-600 mt-1"><?= $notif['message'] ?></p>
+                                        <p class="text-xs text-gray-400 mt-2"><?= date('d/m/Y H:i', strtotime($notif['created_at'])) ?></p>
+                                    </div>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <div class="bg-gray-50 px-6 py-3 text-right">
+                    <button onclick="closeNotificationsModal()" class="text-sm text-gray-600 hover:text-gray-900 font-medium">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <?php include __DIR__ . '/cart_modal.php'; ?>
+
+    <script>
+        // Store messages data globally to avoid inline JSON issues
+        const messagesData = <?= json_encode($messages ?? []) ?>;
+
+        // Sidebar Toggle
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            
+            if (sidebar.classList.contains('-translate-x-full')) {
+                // Open
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                // Close
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function toggleSidebarIfMobile() {
+            if (window.innerWidth < 768) { // md breakpoint
+                toggleSidebar();
+            }
+        }
+
+        // PDF Download
+        function downloadPDF() {
+            const element = document.getElementById('card-container');
+            const opt = {
+                margin: 0,
+                filename: 'cartao_socio_1agosto.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        // Modal Functions
+        function openEditProfileModal() { document.getElementById('editProfileModal').classList.remove('hidden'); }
+        function closeEditProfileModal() { document.getElementById('editProfileModal').classList.add('hidden'); }
+        
+        function openPaymentModal() { document.getElementById('paymentModal').classList.remove('hidden'); }
+        function closePaymentModal() { document.getElementById('paymentModal').classList.add('hidden'); }
+        
+        function openMessagesModal() { document.getElementById('messagesModal').classList.remove('hidden'); }
+        function closeMessagesModal() { document.getElementById('messagesModal').classList.add('hidden'); }
+        
+        function openNotificationsModal() { document.getElementById('notificationsModal').classList.remove('hidden'); }
+        function closeNotificationsModal() { document.getElementById('notificationsModal').classList.add('hidden'); }
+
+        function paySpecific(month, amount) {
+            // Use cart system instead of direct modal
+            if (typeof addToCart === 'function') {
+                addToCart(month, amount);
+            } else {
+                console.error('Cart system not loaded');
+            }
+        }
+
+        // Profile Photo Preview
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('preview-photo').src = e.target.result;
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // Municipalities
+        const municipalities = {
+            'Luanda': ['Luanda', 'Cacuaco', 'Viana', 'Cazenga', 'Belas', 'Icolo e Bengo', 'Quiçama'],
+            'Bengo': ['Caxito', 'Dande', 'Ambriz', 'Bula Atumba', 'Dembos', 'Nambuangongo', 'Pango Aluquém'],
+            'Benguela': ['Benguela', 'Lobito', 'Catumbela', 'Baía Farta', 'Balombo', 'Bocoio', 'Caimbambo', 'Chongoroi', 'Cubal', 'Ganda'],
+            'Huíla': ['Lubango', 'Caconda', 'Cacula', 'Caluquembe', 'Chiange', 'Chibia', 'Chicomba', 'Chipindo', 'Cuvango', 'Humpata', 'Jamba', 'Matala', 'Quilengues', 'Quipungo']
+        };
+
+        function updateMunicipalities() {
+            const province = document.getElementById('province').value;
+            const municipalitySelect = document.getElementById('municipality');
+            municipalitySelect.innerHTML = '<option value="">Selecione...</option>';
+            
+            if (province && municipalities[province]) {
+                municipalities[province].forEach(mun => {
+                    const option = document.createElement('option');
+                    option.value = mun;
+                    option.textContent = mun;
+                    municipalitySelect.appendChild(option);
+                });
+            }
+        }
+
+        // Message Handling
+        function showMessageDetails(msgId) {
+            const msg = messagesData.find(m => m.id == msgId);
+            if (!msg) return;
+
+            // Hide empty state
+            const emptyState = document.getElementById('empty-state');
+            if(emptyState) emptyState.classList.add('hidden');
+
+            const contentArea = document.getElementById('message-detail-content');
+            if (!contentArea) {
+                 // Fallback if structure is different
+                 const area = document.getElementById('message-content-area');
+                 area.innerHTML = renderMessageHTML(msg);
+                 return;
+            }
+
+            contentArea.innerHTML = renderMessageHTML(msg);
+        }
+
+        function renderMessageHTML(msg) {
+             return `
+                <div class="animate-slide-in">
+                    <div class="flex justify-between items-start mb-6 border-b border-gray-100 pb-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900">${msg.subject}</h2>
+                            <p class="text-sm text-gray-500 mt-1">De: <span class="font-bold text-gray-900">${msg.sender_name}</span></p>
+                            <p class="text-xs text-gray-400 mt-1">${new Date(msg.created_at).toLocaleString()}</p>
+                        </div>
+                        <button onclick="showReplyForm(${msg.id})" class="text-blue-600 hover:text-blue-800 font-medium text-sm flex items-center">
+                            <i class="fas fa-reply mr-1"></i> Responder
+                        </button>
+                    </div>
+                    <div class="prose max-w-none text-gray-700">
+                        ${msg.body.replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function showCompose() {
+            // Mobile logic
+            if (window.innerWidth < 768) {
+                document.getElementById('mobile-message-list').classList.add('hidden');
+                document.getElementById('message-content-area').classList.remove('hidden');
+            }
+
+            const emptyState = document.getElementById('empty-state');
+            if(emptyState) emptyState.classList.add('hidden');
+
+            const contentArea = document.getElementById('message-detail-content') || document.getElementById('message-content-area');
+            
+            contentArea.innerHTML = `
+                <div class="animate-slide-in">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">Nova Mensagem</h2>
+                    <form action="<?= url('member/messages/store') ?>" method="POST">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Para</label>
+                                <select name="receiver_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="1">Administração</option>
+                                    <option value="2">Suporte Técnico</option>
+                                    <option value="3">Financeiro</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Assunto</label>
+                                <input type="text" name="subject" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Mensagem</label>
+                                <textarea name="body" rows="6" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                            </div>
+                            <div class="flex justify-end">
+                                <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold shadow-md">
+                                    <i class="fas fa-paper-plane mr-2"></i> Enviar
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+
+        function showReplyForm(msgId) {
+            const msg = messagesData.find(m => m.id == msgId);
+            if (!msg) return;
+            
+            const contentArea = document.getElementById('message-detail-content') || document.getElementById('message-content-area');
+            contentArea.innerHTML = `
+                <div class="animate-slide-in">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">Responder Mensagem</h2>
+                    <form action="<?= url('member/messages/store') ?>" method="POST">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Para</label>
+                                <input type="text" value="${msg.sender_name}" readonly class="w-full px-4 py-2 border border-gray-300 bg-gray-100 rounded-lg text-gray-500">
+                                <input type="hidden" name="receiver_id" value="${msg.sender_id}">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Assunto</label>
+                                <input type="text" name="subject" value="Re: ${msg.subject}" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Mensagem</label>
+                                <textarea name="body" rows="6" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                            </div>
+                            <div class="flex justify-end">
+                                <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold shadow-md">
+                                    <i class="fas fa-paper-plane mr-2"></i> Enviar Resposta
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
